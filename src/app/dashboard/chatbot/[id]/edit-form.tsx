@@ -135,8 +135,37 @@ export default function ChatbotEditForm({ chatbot }: ChatbotEditFormProps) {
   }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setUploadError('');
     if (event.target.files && event.target.files.length > 0) {
-      setSelectedFile(event.target.files[0]);
+      const file = event.target.files[0];
+
+      // Security: Validate file size (max 10MB)
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      if (file.size > maxSize) {
+        setUploadError('Dosya boyutu 10MB\'dan küçük olmalıdır.');
+        event.target.value = '';
+        return;
+      }
+
+      // Security: Validate file type
+      const allowedTypes = ['application/pdf', 'text/plain', 'text/markdown'];
+      const allowedExtensions = ['.pdf', '.txt', '.md'];
+      const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+
+      if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension)) {
+        setUploadError('Sadece PDF, TXT ve MD dosyaları yüklenebilir.');
+        event.target.value = '';
+        return;
+      }
+
+      // Security: Validate filename (no path traversal attempts)
+      if (file.name.includes('..') || file.name.includes('/') || file.name.includes('\\')) {
+        setUploadError('Geçersiz dosya adı.');
+        event.target.value = '';
+        return;
+      }
+
+      setSelectedFile(file);
     }
   };
 

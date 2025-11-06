@@ -19,6 +19,17 @@ export async function POST(req: Request) {
       return new NextResponse('File name and chatbot ID are required', { status: 400 });
     }
 
+    // Security: Validate input types
+    if (typeof fileName !== 'string' || typeof chatbotId !== 'string') {
+      return new NextResponse('Invalid input types', { status: 400 });
+    }
+
+    // Security: Validate fileName to prevent path traversal attacks
+    if (fileName.includes('..') || fileName.includes('/') || fileName.includes('\\')) {
+      console.error('Path traversal attempt detected:', fileName);
+      return new NextResponse('Invalid file name', { status: 400 });
+    }
+
     // 3. Security Check: Verify the user owns the chatbot
     const { data: chatbotData, error: chatbotError } = await supabase
       .from('sohbet_botlari')
@@ -47,12 +58,12 @@ export async function POST(req: Request) {
 
     if (dbResult.error) {
       console.error('DB Deletion Error:', dbResult.error);
-      return new NextResponse(`Error deleting document records: ${dbResult.error.message}`, { status: 500 });
+      return new NextResponse('Error deleting document', { status: 500 });
     }
 
     if (storageResult.error) {
       console.error('Storage Deletion Error:', storageResult.error);
-      return new NextResponse(`Error deleting file from storage: ${storageResult.error.message}`, { status: 500 });
+      return new NextResponse('Error deleting file', { status: 500 });
     }
 
     console.log(`Successfully deleted file ${filePath} and its associated embeddings.`);
